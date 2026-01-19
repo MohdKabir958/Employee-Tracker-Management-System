@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+}
+
+model Department {
+  id        Int     @id @default(autoincrement())
+  name      String  @unique
+  users     User[]  // one department → many users
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  name         String
+  email        String       @unique
+  phone        String?      @unique 
+  password     String
+  role         Role         @default(EMPLOYEE)
+  departmentId Int?
+  department   Department?  @relation(fields: [departmentId], references: [id])
+  joinDate     DateTime?    
+  active       Boolean      @default(true)
+
+  attendances  Attendance[]
+  reports      WorkReport[]
+  sessions     Session[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Attendance {
+  id         Int              @id @default(autoincrement())
+  user       User             @relation(fields: [userId], references: [id])
+  userId     Int
+  date       String           
+  checkIn    DateTime?
+  checkOut   DateTime?
+  minutes    Int              @default(0)
+  status     AttendanceStatus @default(PRESENT)
+  source     String?
+  notes      String?
+  createdAt  DateTime         @default(now())
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model WorkReport {
+  id           Int      @id @default(autoincrement())
+  user         User     @relation(fields: [userId], references: [id])
+  userId       Int
+  date         String           
+  summary      String
+  totalMinutes Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  user         User     @relation(fields: [userId], references: [id])
+  userId       Int
+  refreshToken String
+  userAgent    String?
+  ip           String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
